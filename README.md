@@ -1,334 +1,106 @@
-#  Fake Review Detection using Machine Learning
+# Fake Review Detection
 
-A Natural Language Processing (NLP) project that detects **fake (computer-generated) reviews** and distinguishes them from **genuine user reviews** using supervised machine learning techniques.
-
-The project performs complete text preprocessing, feature extraction using **TF-IDF**, trains multiple classification models, compares their performance, and saves the best-performing model for future predictions.
-
----
-
-##  Project Overview
-
-Online reviews heavily influence purchasing decisions, making fake reviews a serious problem for e-commerce platforms. This project builds an intelligent review classification system capable of identifying fraudulent reviews using classical machine learning and NLP techniques.
-
-The workflow includes:
-
-* Data preprocessing and cleaning
-* Exploratory Data Analysis (EDA)
-* Feature engineering
-* TF-IDF vectorization
-* Training multiple ML models
-* Performance evaluation
-* Best model selection
-* Model serialization
-* Review prediction
-* Unsupervised clustering using K-Means
+An NLP classifier that tells **computer-generated (fake) product reviews** from
+**genuine ones**, comparing Naive Bayes, Logistic Regression and Linear SVM on
+TF-IDF features. Best model: **Linear SVM — 89.6 % accuracy, F1 0.896** on
+8,087 held-out reviews.
 
 ---
 
-##  Features
+## Overview
 
-* Text preprocessing pipeline
-* Stopword removal
-* Lemmatization
-* TF-IDF feature extraction
-* Multiple machine learning classifiers
-* Confusion matrix visualization
-* Model performance comparison
-* Automatic best model selection
-* Save trained model using Joblib
-* Predict whether a new review is Fake or Genuine
-* K-Means clustering for unsupervised analysis
+Online reviews drive purchase decisions, and machine-generated reviews are now
+cheap to produce at scale. This project builds a complete text-classification
+pipeline — cleaning, exploratory analysis, feature extraction, model comparison,
+model export and a prediction function — and also checks whether unsupervised
+clustering can separate the two classes without labels.
 
----
+## Dataset
 
-##  Dataset
+| | |
+|---|---|
+| File | `fake reviews dataset.csv` (included) |
+| Size | 40,432 reviews — perfectly balanced: 20,216 fake, 20,216 genuine |
+| Labels | `CG` = computer-generated (fake), `OR` = original (genuine) |
+| Columns | `category` (10 Amazon product categories), `rating` (1–5), `label`, `text_` |
 
-The dataset contains customer reviews along with their corresponding labels.
+## Pipeline
 
-**Target Labels**
+1. **Load and label** — `CG → 1`, `OR → 0`
+2. **Exploratory analysis** — class balance, category and rating distributions, missing values
+3. **Text cleaning** — lower-casing; removing URLs, numbers and punctuation;
+   tokenisation; stop-word removal; WordNet lemmatisation (NLTK)
+4. **Behavioural features** — review length, exclamation marks and capital-letter
+   ratio, compared across classes with box plots
+5. **Split** — 80 / 20, stratified (32,345 train / 8,087 test)
+6. **TF-IDF** — unigrams + bigrams, 5,000 features
+7. **Models** — Multinomial Naive Bayes, Logistic Regression, Linear SVM
+8. **Evaluation** — accuracy, precision, recall, F1, confusion matrices, comparison chart
+9. **Export** — best model (by F1) and vectoriser saved with joblib
+10. **Unsupervised check** — K-Means (k = 2) on TF-IDF vectors compared with true labels
 
-| Label | Meaning                          |
-| ----- | -------------------------------- |
-| CG    | Computer Generated (Fake Review) |
-| OR    | Original (Genuine Review)        |
+## Results
 
-Additional dataset attributes include:
+| Model | Accuracy | Precision | Recall | F1 |
+|---|---|---|---|---|
+| Naive Bayes | 0.864 | 0.874 | 0.850 | 0.862 |
+| Logistic Regression | 0.892 | 0.894 | 0.889 | 0.892 |
+| **Linear SVM** | **0.896** | **0.895** | **0.897** | **0.896** |
 
-* Review text
-* Category
-* Rating
+- Linear models on sparse TF-IDF features clearly beat Naive Bayes.
+- **K-Means does not recover the labels** — both clusters contain a near-even mix
+  of fake and genuine reviews, showing that the distinction is learnable with
+  supervision but not obvious from overall word usage.
 
----
+## Tech Stack
 
-##  Tech Stack
+| | |
+|---|---|
+| Language | Python 3 |
+| Data | Pandas, NumPy |
+| NLP | NLTK (stop words, WordNet lemmatiser) |
+| ML | scikit-learn (TF-IDF, MultinomialNB, LogisticRegression, LinearSVC, KMeans) |
+| Visualisation | Matplotlib, Seaborn |
+| Persistence | joblib |
 
-* Python
-* Pandas
-* NumPy
-* NLTK
-* Scikit-learn
-* Matplotlib
-* Seaborn
-* Joblib
+## Getting Started
 
----
-
-## 📖 Project Workflow
-
-### 1. Data Loading
-
-* Load review dataset
-* Rename required columns
-* Convert labels into binary targets
-
-```
-CG → 1 (Fake)
-OR → 0 (Genuine)
+```bash
+git clone https://github.com/karthikeya-kompella/fake-review-detection.git
+cd fake-review-detection
+pip install pandas numpy nltk scikit-learn matplotlib seaborn joblib jupyter
+jupyter notebook Fake_Review_Detection.ipynb
 ```
 
----
+The notebook reads `fake_reviews_dataset.csv`; rename the included
+`fake reviews dataset.csv` to that name (or update the path in the loading cell).
 
-### 2. Exploratory Data Analysis
+Running the notebook produces `best_model.pkl`, `tfidf_vectorizer.pkl` and
+`model_results.csv`.
 
-The project analyzes:
+## Predicting a New Review
 
-* Fake vs Genuine review distribution
-* Review categories
-* Rating statistics
-* Missing values
-
-Visualizations include:
-
-* Bar charts
-* Distribution plots
-* Summary statistics
-
----
-
-### 3. Text Preprocessing
-
-The reviews are cleaned using several NLP techniques:
-
-* Convert text to lowercase
-* Remove URLs
-* Remove numbers
-* Remove punctuation
-* Tokenization
-* Stopword removal
-* Word lemmatization
-
-The cleaned reviews are then used for model training.
-
----
-
-### 4. Feature Engineering
-
-Apart from textual preprocessing, additional review-based features are explored:
-
-* Review length
-* Number of exclamation marks
-* Capital letter ratio
-
-These features are analyzed using boxplots to observe behavioral differences between fake and genuine reviews.
-
----
-
-### 5. Train-Test Split
-
-The dataset is divided into:
-
-* **80% Training**
-* **20% Testing**
-
-using stratified sampling to preserve class balance.
-
----
-
-### 6. TF-IDF Vectorization
-
-Text is converted into numerical vectors using:
-
-* TF-IDF
-* Maximum 5000 features
-* Unigrams and Bigrams
-
-```
-TF-IDF
-max_features = 5000
-ngram_range = (1,2)
+```python
+predict_review("Great great great product great quality great price great everything")
+# -> 'FAKE (Computer Generated)'
 ```
 
----
-
-##  Machine Learning Models
-
-The project compares three popular machine learning algorithms.
-
-### Naive Bayes
-
-* Fast baseline classifier
-* Efficient for text classification
-
----
-
-### Logistic Regression
-
-* Linear classifier
-* Strong performance on sparse TF-IDF features
-
----
-
-### Linear Support Vector Machine (Linear SVM)
-
-* High-dimensional text classification
-* Effective for NLP tasks
-
----
-
-##  Model Evaluation
-
-Each model is evaluated using:
-
-* Accuracy
-* Precision
-* Recall
-* F1 Score
-* Confusion Matrix
-
-A comparison chart is generated to visualize performance across all models.
-
-The model with the highest **F1 Score** is automatically selected as the best-performing classifier.
-
----
-
-##  Model Persistence
-
-The project saves:
+## Project Structure
 
 ```
-best_model.pkl
-tfidf_vectorizer.pkl
-model_results.csv
-```
-
-This allows the trained model to be reused without retraining.
-
----
-
-##  Predicting New Reviews
-
-The notebook includes a prediction function that:
-
-1. Cleans the input review
-2. Applies TF-IDF transformation
-3. Predicts whether the review is:
-
-```
-FAKE (Computer Generated)
-
-or
-
-GENUINE
-```
-
-Example predictions are demonstrated within the notebook.
-
----
-
-##  Unsupervised Learning
-
-In addition to supervised classification, the project performs:
-
-### K-Means Clustering
-
-* Number of clusters: 2
-* Applied on TF-IDF vectors
-* Compares generated clusters with actual labels
-
-This demonstrates how unsupervised learning groups similar review patterns.
-
----
-
-##  Project Structure
-
-```
-Fake-Review-Detection/
-│
-├── Fake_Review_Detection.ipynb
-├── best_model.pkl
-├── tfidf_vectorizer.pkl
-├── model_results.csv
+├── Fake_Review_Detection.ipynb   full pipeline
+├── fake reviews dataset.csv      40,432 labelled reviews
 └── README.md
 ```
 
----
+## Future Work
 
-##  Installation
+- Transformer models (DistilBERT / RoBERTa) and comparison with TF-IDF baselines
+- Cross-validation and hyper-parameter tuning
+- Explanations of individual predictions (SHAP / LIME)
+- A FastAPI endpoint for real-time scoring
 
-Clone the repository
+## Author
 
-```bash
-git clone https://github.com/karthikeya5258044/fake-review-detection.git
-```
-
-Move into the project directory
-
-```bash
-cd fake-review-detection
-```
-
-Install dependencies
-
-```bash
-pip install pandas numpy matplotlib seaborn scikit-learn nltk joblib
-```
-
-Launch Jupyter Notebook
-
-```bash
-jupyter notebook
-```
-
----
-
-##  Future Improvements
-
-* Deep Learning models (LSTM, GRU)
-* Transformer-based models (BERT, RoBERTa)
-* Explainable AI using SHAP/LIME
-* Flask/FastAPI deployment
-* Real-time review prediction API
-* Web application interface
-* Hyperparameter tuning
-* Cross-validation
-
----
-
-##  Learning Outcomes
-
-Through this project, the following concepts were explored:
-
-* Natural Language Processing
-* Text preprocessing
-* TF-IDF vectorization
-* Machine Learning for text classification
-* Model evaluation metrics
-* Confusion matrix analysis
-* Model serialization
-* Unsupervised clustering
-* Data visualization
-
----
-
-##  Author
-
-**Karthikeya**
-
-If you found this project helpful, consider giving the repository a ⭐.
-
-A couple of improvements to the notebook before recruiters see it:
-
-* Replace the hard-coded Windows dataset path with a relative path (e.g., `data/fake_reviews_dataset.csv`).
-* Move all `pip install` commands into a `requirements.txt` instead of the notebook.
-* Add the actual dataset (or instructions for obtaining it) and include the final evaluation metrics in the README.
-* Add sample output screenshots (confusion matrices and model comparison chart) to make the repository more visually appealing.
+**Karthikeya Kompella** — [GitHub](https://github.com/karthikeya-kompella) ·
+[LinkedIn](https://www.linkedin.com/in/karthikeyakompella/)
